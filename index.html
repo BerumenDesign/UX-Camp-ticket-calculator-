@@ -148,6 +148,11 @@ button.add{margin-top:8px;color:var(--accent)}
         <div class="row"><span>Avg. ticket for target profit</span><b id="o-tgt"></b></div>
         <p class="note">Break-even and target prices assume the same number of paid tickets. Sponsorships go toward costs first.</p>
       </section>
+      <section class="card">
+        <h2>Tickets to cover fixed expenses</h2>
+        <div id="cover"></div>
+        <p class="note" id="cover-note"></p>
+      </section>
     </div>
   </div>
 </main>
@@ -289,7 +294,8 @@ function calc() {
   const refunds = num(s.refunds);
   // Platform + card fees apply to all ticket sales (main event and workshops).
   const feeRate = (num(s.fee) + num(s.proc)) / 100;
-  const perTicket = num(s.procFixed) * (paid + wqty);
+  const wpaid = ws.filter(w => num(w.price) > 0).reduce((a, w) => a + num(w.qty), 0);
+  const perTicket = num(s.procFixed) * (paid + wpaid);
   const fee = (tix + wrev) * feeRate + perTicket;
   const fixed = s.expenses.reduce((a, e) => a + num(e.amount) * (e.gst ? g : 1), 0);
   const heads = count + num(s.extra);
@@ -301,7 +307,9 @@ function calc() {
   const tax = Math.max(0, pbt) * taxR;
   const profit = pbt - tax;
   // Average main-event paid ticket needed so everything else stays the same and profit hits the target.
-  const need = target => paid ? (costs + perTicket + refunds - inc - wrev * (1 - feeRate) + target / (1 - taxR || 1)) / paid / (1 - feeRate) : NaN;
+  // Pre-tax profit needed to keep `target` after tax; impossible when tax takes everything.
+  const preTax = target => target <= 0 ? target : taxR < 1 ? target / (1 - taxR) : NaN;
+  const need = target => paid && feeRate < 1 ? (costs + perTicket + refunds - inc - wrev * (1 - feeRate) + preTax(target)) / paid / (1 - feeRate) : NaN;
   return {tix, count, paid, inc, fee, fixed, heads, food, wqty, wrev, wcost, refunds, cont, pbt, tax, profit,
     avg: paid ? tix / paid : 0, cpa: heads ? (fixed + food) / heads : 0, be: need(0), tgt: need(num(s.target))};
 }
@@ -335,6 +343,21 @@ function render() {
   $('o-cpa').textContent = money(r.cpa);
   $('o-be').textContent = isFinite(r.be) ? money(Math.max(0, r.be)) : '—';
   $('o-tgt').textContent = isFinite(r.tgt) ? money(Math.max(0, r.tgt)) : '—';
+  // Each paid ticket at today's average price, minus platform and card fees.
+  const net = r.avg * (1 - (num(s.fee) + num(s.proc)) / 100) - num(s.procFixed);
+  const tk = amt => net > 0 ? Math.ceil(amt / net) : NaN;
+  const show = n => isFinite(n) ? n.toLocaleString('en-CA') : '—';
+  const g = 1 + num(s.gst) / 100;
+  const rows = s.expenses.filter(e => num(e.amount) > 0).map(e => {
+    const amt = num(e.amount) * (e.gst ? g : 1);
+    return `<div class="row"><span>${esc(e.name || 'Untitled')}</span><b>${show(tk(amt))}</b></div>`;
+  });
+  rows.push(`<div class="row"><span><b>All fixed expenses</b></span><b>${show(tk(r.fixed))}</b></div>`);
+  rows.push(`<div class="row"><span>After sponsorships &amp; other income</span><b>${show(tk(Math.max(0, r.fixed - r.inc)))}</b></div>`);
+  $('cover').innerHTML = rows.join('');
+  $('cover-note').textContent = net > 0
+    ? `Each paid ticket brings in about ${money(net)} after fees (average paid ticket, minus platform and card fees). Counts round up. You sold ${r.paid} paid tickets.`
+    : 'Add paid tickets to see how many it takes to cover each expense.';
   let ok = false;
   try { localStorage.setItem(STORE, JSON.stringify(store)); ok = true; } catch {}
   $('status').textContent = ok ? '✓ Saved in this browser' : '⚠ This viewer can’t save. Open index.html in Chrome or Safari, or use Save scenarios to file.';
