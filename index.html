@@ -135,7 +135,7 @@ button.add{margin-top:8px;color:var(--accent)}
         <div class="row"><span>Fixed expenses (incl. GST)</span><b id="o-fixed"></b></div>
         <div class="row"><span>Food (<span id="o-heads"></span> people, incl. GST)</span><b id="o-food"></b></div>
         <div class="row"><span>Workshop costs</span><b id="o-wcost"></b></div>
-        <div class="row"><span>Contingency</span><b id="o-cont"></b></div>
+        <div class="row"><span>Contingency (<span id="o-contpct"></span>% of costs)</span><b id="o-cont"></b></div>
         <div class="row"><span>Profit before tax</span><b id="o-pbt"></b></div>
         <div class="row"><span>Income tax</span><b id="o-tax"></b></div>
       </section>
@@ -331,6 +331,7 @@ function render() {
   $('o-ref').textContent = money(-r.refunds);
   $('o-wcost').textContent = money(-r.wcost);
   $('o-cont').textContent = money(-r.cont);
+  $('o-contpct').textContent = num(s.contingency).toLocaleString('en-CA');
   $('o-inc').textContent = money(r.inc);
   $('o-fee').textContent = money(-r.fee);
   $('o-fixed').textContent = money(-r.fixed);
