@@ -289,7 +289,8 @@ function calc() {
   const refunds = num(s.refunds);
   // Platform + card fees apply to all ticket sales (main event and workshops).
   const feeRate = (num(s.fee) + num(s.proc)) / 100;
-  const perTicket = num(s.procFixed) * (paid + wqty);
+  const wpaid = ws.filter(w => num(w.price) > 0).reduce((a, w) => a + num(w.qty), 0);
+  const perTicket = num(s.procFixed) * (paid + wpaid);
   const fee = (tix + wrev) * feeRate + perTicket;
   const fixed = s.expenses.reduce((a, e) => a + num(e.amount) * (e.gst ? g : 1), 0);
   const heads = count + num(s.extra);
@@ -301,7 +302,9 @@ function calc() {
   const tax = Math.max(0, pbt) * taxR;
   const profit = pbt - tax;
   // Average main-event paid ticket needed so everything else stays the same and profit hits the target.
-  const need = target => paid ? (costs + perTicket + refunds - inc - wrev * (1 - feeRate) + target / (1 - taxR || 1)) / paid / (1 - feeRate) : NaN;
+  // Pre-tax profit needed to keep `target` after tax; impossible when tax takes everything.
+  const preTax = target => target <= 0 ? target : taxR < 1 ? target / (1 - taxR) : NaN;
+  const need = target => paid && feeRate < 1 ? (costs + perTicket + refunds - inc - wrev * (1 - feeRate) + preTax(target)) / paid / (1 - feeRate) : NaN;
   return {tix, count, paid, inc, fee, fixed, heads, food, wqty, wrev, wcost, refunds, cont, pbt, tax, profit,
     avg: paid ? tix / paid : 0, cpa: heads ? (fixed + food) / heads : 0, be: need(0), tgt: need(num(s.target))};
 }
