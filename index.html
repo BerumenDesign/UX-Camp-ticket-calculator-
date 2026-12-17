@@ -39,13 +39,17 @@ button.add{margin-top:8px;color:var(--accent)}
 .tab{border:1px solid transparent;border-bottom:0;border-radius:8px 8px 0 0;padding:7px 14px;color:var(--mute);margin-bottom:-1px}
 .tab[aria-selected=true]{background:var(--card);border-color:var(--line);color:var(--ink);font-weight:600}
 .tab.new{color:var(--accent)}
+.info{position:relative;display:inline-grid;place-items:center;width:16px;height:16px;padding:0;margin-left:4px;border-radius:50%;font-size:11px;font-weight:600;font-style:italic;line-height:1;color:var(--mute);vertical-align:1px}
+.info:hover,.info:focus-visible{color:var(--accent);border-color:var(--accent)}
+.info::after{content:attr(data-tip);position:absolute;left:50%;bottom:calc(100% + 6px);transform:translateX(-50%);width:240px;padding:8px 10px;border-radius:8px;background:var(--ink);color:var(--bg);font-size:13px;font-weight:400;font-style:normal;line-height:1.4;text-align:left;opacity:0;pointer-events:none;transition:opacity .15s;z-index:10}
+.info:hover::after,.info:focus::after{opacity:1}
 .toolbar .sp{flex:1}
 .printonly{display:none}
 @media print{
   :root{--bg:#fff;--card:#fff;--ink:#111;--mute:#555;--line:#ccc;--accent:#2f55d4;--pos:#1a8a4a;--neg:#c53a2e}
   body{background:#fff}
   .printonly{display:block;margin:0 0 12px;font-size:18px;font-weight:600}
-  #status,#locknote,.toolbar,.tabs,.sub,button.add,button.x,td:has(> button.x){display:none!important}
+  .info,#status,#locknote,.toolbar,.tabs,.sub,button.add,button.x,td:has(> button.x){display:none!important}
   .grid{grid-template-columns:3fr 2fr}
   .row b{white-space:nowrap}
   .sticky{position:static}
@@ -128,14 +132,14 @@ button.add{margin-top:8px;color:var(--accent)}
         <h2>Result</h2>
         <div class="row"><span>Net profit</span><b id="o-profit" class="big"></b></div>
         <div class="row"><span>Ticket revenue</span><b id="o-tix"></b></div>
-        <div class="row"><span>Workshop revenue</span><b id="o-wrev"></b></div>
+        <div class="row"><span>Workshop revenue <button type="button" class="info" aria-label="About workshop revenue" data-tip="Workshop tickets × average price, added up across all workshops. Card fees come out under Platform &amp; processing fees, and workshop costs are subtracted on their own row.">i</button></span><b id="o-wrev"></b></div>
         <div class="row"><span>Other income</span><b id="o-inc"></b></div>
         <div class="row"><span>Refunds</span><b id="o-ref"></b></div>
         <div class="row"><span>Platform &amp; processing fees</span><b id="o-fee"></b></div>
         <div class="row"><span>Fixed expenses (incl. GST)</span><b id="o-fixed"></b></div>
         <div class="row"><span>Food (<span id="o-heads"></span> people, incl. GST)</span><b id="o-food"></b></div>
         <div class="row"><span>Workshop costs</span><b id="o-wcost"></b></div>
-        <div class="row"><span>Contingency</span><b id="o-cont"></b></div>
+        <div class="row"><span>Contingency (<span id="o-contpct"></span>% of costs)</span><b id="o-cont"></b></div>
         <div class="row"><span>Profit before tax</span><b id="o-pbt"></b></div>
         <div class="row"><span>Income tax</span><b id="o-tax"></b></div>
       </section>
@@ -331,6 +335,7 @@ function render() {
   $('o-ref').textContent = money(-r.refunds);
   $('o-wcost').textContent = money(-r.wcost);
   $('o-cont').textContent = money(-r.cont);
+  $('o-contpct').textContent = num(s.contingency).toLocaleString('en-CA');
   $('o-inc').textContent = money(r.inc);
   $('o-fee').textContent = money(-r.fee);
   $('o-fixed').textContent = money(-r.fixed);
